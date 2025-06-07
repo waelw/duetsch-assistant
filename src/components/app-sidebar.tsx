@@ -1,21 +1,15 @@
 'use client'
-
-import { BookOpen, Bot, Frame, LifeBuoy, Map, PieChart, Send, Settings2, SquareTerminal } from 'lucide-react'
-import * as React from 'react'
-
 import { NavMain } from '@/components/nav-main'
 import { NavProjects } from '@/components/nav-projects'
 import { NavSecondary } from '@/components/nav-secondary'
-import { NavUser } from '@/components/nav-user'
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar'
+import { Sidebar, SidebarContent, SidebarHeader } from '@/components/ui/sidebar'
+import { BookOpen, Bot, Frame, LifeBuoy, Map, PieChart, Send, Settings2, SquareTerminal } from 'lucide-react'
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
+import * as React from 'react'
+import { unstable_ViewTransition as ViewTransition } from 'react'
 
 const data = {
-  user: {
-    name: 'shadcn',
-    email: 'm@example.com',
-    avatar: '/avatars/shadcn.jpg'
-  },
   navMain: [
     {
       title: 'Playground',
@@ -135,14 +129,22 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const location = usePathname()
+  const notMainPage = location !== '/'
   return (
     <Sidebar {...props}>
       <SidebarHeader>
         <div className="flex justify-center items-center">
-          <a href="#" className="flex items-center gap-1">
-            <Image alt="lingoduetch" src="/logo.png" width={50} height={50} />
-            <span className="font-medium tracking-tighter text-lg">Lingodeutsch</span>
-          </a>
+          {notMainPage && (
+            <a href="#" className="flex items-center gap-1">
+              <ViewTransition name="lingo-logo">
+                <Image alt="lingoduetch" src="/logo.png" width={50} height={50} />
+              </ViewTransition>
+              <ViewTransition name="lingo-text">
+                <span className="font-medium tracking-tighter text-lg">Lingodeutsch</span>
+              </ViewTransition>
+            </a>
+          )}
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -150,9 +152,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavProjects projects={data.projects} />
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={data.user} />
-      </SidebarFooter>
     </Sidebar>
   )
 }
