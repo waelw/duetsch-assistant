@@ -5,11 +5,14 @@ import { WordAnalysisResult } from '../words/types'
 import { eq } from 'drizzle-orm'
 import { checkOrCreateWord } from '../words'
 
-export async function createChat(userId: string, body: ChatFormType) : Promise<
+export async function createChat(
+  userId: string,
+  body: ChatFormType
+): Promise<
   | { error: false; chatId: number }
   | { error: true; errors: Record<string, string[]>; message?: string; suggestion?: string }
 > {
-  const word = await checkOrCreateWord(body.content) as WordAnalysisResult
+  const word = (await checkOrCreateWord(body.content)) as WordAnalysisResult
 
   if (!word) {
     return {
@@ -79,7 +82,6 @@ export async function createChat(userId: string, body: ChatFormType) : Promise<
   }
 }
 
-
 export async function getChatById(id: number) {
   return await db.query.chatsTable.findFirst({
     where: (chat) => eq(chat.id, id),
@@ -93,11 +95,14 @@ export async function getChatById(id: number) {
   })
 }
 
-export async function addWordToChat(chatId: number, body: ChatFormType): Promise<
+export async function addWordToChat(
+  chatId: number,
+  body: ChatFormType
+): Promise<
   | { error: false; chatId: number }
   | { error: true; errors: Record<string, string[]>; message?: string; suggestion?: string }
 > {
-  const word = await checkOrCreateWord(body.content) as import('../words/types').WordAnalysisResult
+  const word = (await checkOrCreateWord(body.content)) as import('../words/types').WordAnalysisResult
 
   if (!word) {
     return {
@@ -157,4 +162,10 @@ export async function addWordToChat(chatId: number, body: ChatFormType): Promise
     errors: { content: ['Unknown error'] },
     message: 'Unknown error'
   }
+}
+
+export async function getAllChatsOfUser(userId: string) {
+  return db.query.chatsTable.findMany({
+    where: (chat, { eq }) => eq(chat.userId, userId)
+  })
 }
