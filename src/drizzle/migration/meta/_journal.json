@@ -15,6 +15,20 @@
       "when": 1749238908875,
       "tag": "0001_awesome_celestials",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1749277775332,
+      "tag": "0002_curved_mother_askani",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1749278101046,
+      "tag": "0003_small_mephisto",
+      "breakpoints": true
     }
   ]
 }

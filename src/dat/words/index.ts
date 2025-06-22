@@ -1,5 +1,5 @@
 import db from '@/drizzle/db'
-import { wordsTable } from '@/drizzle/schema'
+import { chatsTable, wordsOnChat, wordsTable } from '@/drizzle/schema'
 import { generateStructuredPrompt } from '../ai-model'
 
 export async function createWord(data: {
@@ -56,6 +56,7 @@ export async function analyzeWord(word: string) {
 }
 
 import { WordAnalysisResult } from './types'
+import { eq } from 'drizzle-orm'
 
 export async function checkOrCreateWord(text: string): Promise<WordAnalysisResult> {
   let word = await db.query.wordsTable.findFirst({
@@ -102,4 +103,15 @@ export async function checkOrCreateWord(text: string): Promise<WordAnalysisResul
   }
   // fallback
   return { success: false, error: 'INVALID_WORD' }
+}
+
+export async function getAllUserWord(userId: string) {
+  const result = await db
+    .select()
+    .from(wordsTable)
+    .fullJoin(wordsOnChat, eq(wordsOnChat.wordId, wordsTable.id))
+    .fullJoin(chatsTable, eq(chatsTable.id, wordsOnChat.chat_id))
+    .where(({ chats }) => eq(chats.userId, userId))
+
+  return result.map((item) => item.words)
 }

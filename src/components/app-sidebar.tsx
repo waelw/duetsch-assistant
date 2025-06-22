@@ -13,12 +13,15 @@ import {
 } from '@/components/ui/sidebar'
 import { getAllChatsOfUser } from '@/dat/chat'
 import { auth } from '@clerk/nextjs/server'
-import { ChevronRight, SquareTerminal } from 'lucide-react'
+import { ChevronRight, GlobeIcon, SquareTerminal } from 'lucide-react'
 
 import { unauthorized } from 'next/navigation'
 import * as React from 'react'
 import AnimatedLogo from './animated-logo'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
+import Link from 'next/link'
+import { getAllTestsOfUser } from '@/dat/test'
+import { DocumentIcon } from '@heroicons/react/24/outline'
 
 export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const session = await auth()
@@ -26,17 +29,31 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
     throw unauthorized()
   }
   const chats = await getAllChatsOfUser(session.userId)
+  const tests = await getAllTestsOfUser(session.userId)
   const data = {
     navMain: [
       {
         title: 'Chats',
         url: '#',
         icon: SquareTerminal,
-        isActive: true,
         items: chats.map((item) => ({
           title: item.title,
           url: `/chat/${item.id}`
         }))
+      },
+      {
+        title: 'Tests',
+        url: '#',
+        icon: DocumentIcon,
+        items: tests.map((item) => ({
+          title: item.title,
+          url: `/test/${item.id}`
+        }))
+      },
+      {
+        title: 'Words',
+        url: '/words',
+        icon: GlobeIcon
       }
     ]
   }
@@ -52,13 +69,13 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
         <SidebarGroup className="pt-0">
           <SidebarMenu>
             {data.navMain.map((item) => (
-              <Collapsible key={item.title} asChild defaultOpen={item.isActive}>
+              <Collapsible key={item.title} asChild>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tooltip={item.title}>
-                    <a href={item.url}>
+                    <Link href={item.url}>
                       <item.icon />
                       <span>{item.title}</span>
-                    </a>
+                    </Link>
                   </SidebarMenuButton>
                   {item.items?.length ? (
                     <>
@@ -73,9 +90,9 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
                           {item.items?.map((subItem) => (
                             <SidebarMenuSubItem key={subItem.title}>
                               <SidebarMenuSubButton asChild>
-                                <a href={subItem.url}>
+                                <Link href={subItem.url}>
                                   <span>{subItem.title}</span>
-                                </a>
+                                </Link>
                               </SidebarMenuSubButton>
                             </SidebarMenuSubItem>
                           ))}

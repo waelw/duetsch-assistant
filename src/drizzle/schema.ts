@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm'
-import { date, integer, pgTable, primaryKey, varchar } from 'drizzle-orm/pg-core'
+import { boolean, date, integer, pgTable, primaryKey, varchar } from 'drizzle-orm/pg-core'
 
 export const usersTable = pgTable('users', {
   id: varchar({ length: 255 }).primaryKey().unique(),
@@ -43,6 +43,38 @@ export const chatsTable = pgTable('chats', {
     .references(() => usersTable.id)
 })
 
+export const testTables = pgTable('tests', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  title: varchar({ length: 255 }).notNull(),
+
+  done: boolean().notNull().default(false),
+  score: integer().notNull().default(0),
+
+  createdAt: date()
+    .default(sql`now()`)
+    .notNull(),
+  userId: varchar({ length: 255 })
+    .notNull()
+    .references(() => usersTable.id)
+})
+
+export const wordOnTest = pgTable(
+  'word_on_test',
+  {
+    wordId: integer('word_id')
+      .notNull()
+      .references(() => wordsTable.id),
+    testId: integer('testId')
+      .notNull()
+      .references(() => testTables.id)
+  },
+  (t) => [primaryKey({ columns: [t.wordId, t.testId] })]
+)
+
+export const testRelations = relations(testTables, ({ many }) => ({
+  words: many(wordOnTest)
+}))
+
 export const usersRelations = relations(usersTable, ({ many }) => ({
   chats: many(chatsTable)
 }))
@@ -56,7 +88,8 @@ export const chatsRelations = relations(chatsTable, ({ one, many }) => ({
 }))
 
 export const wordsRelations = relations(wordsTable, ({ many }) => ({
-  chat: many(wordsOnChat)
+  chat: many(wordsOnChat),
+  test: many(wordOnTest)
 }))
 
 export const wordsToChatsRelations = relations(wordsOnChat, ({ one }) => ({
@@ -66,6 +99,17 @@ export const wordsToChatsRelations = relations(wordsOnChat, ({ one }) => ({
   }),
   word: one(wordsTable, {
     fields: [wordsOnChat.wordId],
+    references: [wordsTable.id]
+  })
+}))
+
+export const wordsToTestRelations = relations(wordOnTest, ({ one }) => ({
+  test: one(testTables, {
+    fields: [wordOnTest.testId],
+    references: [testTables.id]
+  }),
+  word: one(wordsTable, {
+    fields: [wordOnTest.wordId],
     references: [wordsTable.id]
   })
 }))
