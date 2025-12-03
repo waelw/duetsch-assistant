@@ -97,7 +97,7 @@ export default function QuizResults({ session }: QuizResultsProps) {
           <CardTitle>Question Review</CardTitle>
           <CardDescription>Review your answers and learn from mistakes</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-6 max-h-[600px] overflow-y-auto">
           {questions.map((question, index) => {
             const isCorrect = question.isCorrect === true
             const questionTypeLabel = getQuestionTypeLabel(question.questionType)

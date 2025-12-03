@@ -25,7 +25,7 @@ export default async function QuizPage() {
     }
   }
 
-  if (wordCount === 0) {
+  if (wordCount < 10) {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-2">
@@ -36,7 +36,12 @@ export default async function QuizPage() {
           <CardContent className="pt-6">
             <div className="text-center py-8">
               <p className="text-muted-foreground mb-4">
-                You need to save some words to your vocabulary before you can take a quiz.
+                You need to save at least 10 words to your vocabulary before you can take a quiz.
+                {wordCount > 0 && (
+                  <span className="block mt-2">
+                    You currently have {wordCount} word{wordCount !== 1 ? 's' : ''} saved.
+                  </span>
+                )}
               </p>
               <Button asChild>
                 <a href="/translate">Go to Translate</a>

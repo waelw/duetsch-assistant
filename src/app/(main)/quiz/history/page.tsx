@@ -6,6 +6,7 @@ import { currentUser } from '@clerk/nextjs/server'
 import { Clock, CheckCircle2, XCircle, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { unauthorized } from 'next/navigation'
+import { DeleteQuizButton } from '@/features/quiz/components/delete-quiz-button'
 
 export default async function QuizHistoryPage() {
   const user = await currentUser()
@@ -72,14 +73,17 @@ export default async function QuizHistoryPage() {
                         )}
                       </CardDescription>
                     </div>
-                    {session.completedAt && (
-                      <Button asChild variant="outline" size="sm">
-                        <Link href={`/quiz/${session.id}/results`}>
-                          View Results
-                          <ArrowRight className="h-4 w-4 ml-2" />
-                        </Link>
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {session.completedAt && (
+                        <Button asChild variant="outline" size="sm">
+                          <Link href={`/quiz/${session.id}/results`}>
+                            View Results
+                            <ArrowRight className="h-4 w-4 ml-2" />
+                          </Link>
+                        </Button>
+                      )}
+                      <DeleteQuizButton sessionId={session.id} />
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>

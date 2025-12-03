@@ -3,7 +3,9 @@
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import SpeakButton from '@/features/words/components/speak-button'
+import WordDetailsModal from '@/features/words/components/word-details-modal'
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -30,18 +32,34 @@ interface VocabularyListProps {
 
 export default function VocabularyList({ vocabulary }: VocabularyListProps) {
   const [searchTerm, setSearchTerm] = useState('')
+  const [selectedWord, setSelectedWord] = useState<VocabularyItem | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [wordTypeFilter, setWordTypeFilter] = useState<string>('all')
 
   const filteredVocabulary = useMemo(() => {
-    if (!searchTerm.trim()) return vocabulary
+    let filtered = vocabulary
 
-    const search = searchTerm.toLowerCase()
-    return vocabulary.filter((item) => {
-      const germanWord = item.word.germanWord.toLowerCase()
-      const translation = item.word.translation.toLowerCase()
-      const wordType = item.word.wordType.toLowerCase()
-      return germanWord.includes(search) || translation.includes(search) || wordType.includes(search)
-    })
-  }, [vocabulary, searchTerm])
+    // Filter by word type
+    if (wordTypeFilter !== 'all') {
+      filtered = filtered.filter((item) => {
+        const wordType = item.word.wordType.toLowerCase()
+        return wordType === wordTypeFilter.toLowerCase()
+      })
+    }
+
+    // Filter by search term
+    if (searchTerm.trim()) {
+      const search = searchTerm.toLowerCase()
+      filtered = filtered.filter((item) => {
+        const germanWord = item.word.germanWord.toLowerCase()
+        const translation = item.word.translation.toLowerCase()
+        const wordType = item.word.wordType.toLowerCase()
+        return germanWord.includes(search) || translation.includes(search) || wordType.includes(search)
+      })
+    }
+
+    return filtered
+  }, [vocabulary, searchTerm, wordTypeFilter])
 
   const getArticleColor = (artikel?: string | null) => {
     switch (artikel?.toLowerCase()) {
@@ -58,6 +76,15 @@ export default function VocabularyList({ vocabulary }: VocabularyListProps) {
 
   return (
     <div className="space-y-4">
+      <Tabs value={wordTypeFilter} onValueChange={setWordTypeFilter} className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="noun">Nouns</TabsTrigger>
+          <TabsTrigger value="verb">Verbs</TabsTrigger>
+          <TabsTrigger value="adjective">Adjectives</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
@@ -71,13 +98,24 @@ export default function VocabularyList({ vocabulary }: VocabularyListProps) {
       {filteredVocabulary.length === 0 ? (
         <div className="text-center py-8">
           <p className="text-muted-foreground">
-            {searchTerm ? 'No words found matching your search.' : 'No words in your vocabulary.'}
+            {searchTerm
+              ? 'No words found matching your search.'
+              : wordTypeFilter !== 'all'
+              ? `No ${wordTypeFilter}s in your vocabulary.`
+              : 'No words in your vocabulary.'}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredVocabulary.map((item) => (
-            <Card key={item.id} className="hover:shadow-md transition-shadow">
+            <Card
+              key={item.id}
+              className="hover:shadow-md transition-shadow cursor-pointer"
+              onClick={() => {
+                setSelectedWord(item)
+                setIsModalOpen(true)
+              }}
+            >
               <CardContent className="p-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between">
@@ -92,7 +130,9 @@ export default function VocabularyList({ vocabulary }: VocabularyListProps) {
                       </div>
                       <p className="text-muted-foreground mt-1">{item.word.translation}</p>
                     </div>
-                    <SpeakButton text={item.word.germanWord} />
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <SpeakButton text={item.word.germanWord} />
+                    </div>
                   </div>
 
                   <div className="flex gap-2 flex-wrap">
@@ -122,6 +162,8 @@ export default function VocabularyList({ vocabulary }: VocabularyListProps) {
           ))}
         </div>
       )}
+
+      {selectedWord && <WordDetailsModal word={selectedWord.word} open={isModalOpen} onOpenChange={setIsModalOpen} />}
     </div>
   )
 }

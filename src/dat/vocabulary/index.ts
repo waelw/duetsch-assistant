@@ -13,6 +13,15 @@ export function getUserVocabulary({ id }: { id: string }) {
   })
 }
 
+export async function getUserVocabularyCount({ userId }: { userId: string }) {
+  const vocabulary = await db.query.vocabularyWords.findMany({
+    where: (fields, operations) => {
+      return operations.eq(fields.userId, userId)
+    }
+  })
+  return vocabulary.length
+}
+
 export async function isWordSaved({ userId, germanWord }: { userId: string; germanWord: string }) {
   const word = await db.query.wordsTable.findFirst({
     where: (fields, operations) => {
@@ -59,5 +68,36 @@ export async function saveVocabularyToUser({ userId, word }: { userId: string; w
   } catch (error) {
     // Handle unique constraint violation gracefully
     return null
+  }
+}
+
+export async function getAllWords() {
+  return db.query.wordsTable.findMany()
+}
+
+export async function seedVocabularyForUser({ userId, wordIds }: { userId: string; wordIds: string[] }) {
+  const existingVocabulary = await db.query.vocabularyWords.findMany({
+    where: (fields, operations) => {
+      return operations.eq(fields.userId, userId)
+    }
+  })
+
+  const existingWordIds = new Set(existingVocabulary.map((v) => v.wordId))
+  const wordIdsToAdd = wordIds.filter((id) => !existingWordIds.has(id))
+
+  if (wordIdsToAdd.length === 0) {
+    return { success: true, added: 0, message: 'All words already in vocabulary' }
+  }
+
+  try {
+    await db.insert(vocabularyWords).values(
+      wordIdsToAdd.map((wordId) => ({
+        userId,
+        wordId
+      }))
+    )
+    return { success: true, added: wordIdsToAdd.length, message: `Added ${wordIdsToAdd.length} words to vocabulary` }
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Failed to seed vocabulary' }
   }
 }

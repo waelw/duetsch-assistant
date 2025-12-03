@@ -69,22 +69,21 @@ export async function createQuizSession({
     throw new Error('No words available for quiz')
   }
 
-  // Shuffle and select words
+  // Shuffle words
   const shuffled = [...availableWords].sort(() => Math.random() - 0.5)
-  const selectedWords = shuffled.slice(0, Math.min(questionCount, availableWords.length))
 
   // Create quiz session
   const [session] = await db
     .insert(quizSessions)
     .values({
       userId,
-      totalQuestions: selectedWords.length,
+      totalQuestions: questionCount,
       correctAnswers: 0,
       score: 0
     })
     .returning()
 
-  // Generate questions for each word
+  // Generate questions until we reach questionCount
   const questionsToInsert: Array<{
     quizSessionId: string
     wordId: string
@@ -94,50 +93,56 @@ export async function createQuizSession({
     questionOrder: number
   }> = []
 
-  selectedWords.forEach((vocabWord, index) => {
+  let questionIndex = 0
+  let wordIndex = 0
+
+  // Generate questions until we reach the desired count
+  while (questionIndex < questionCount && wordIndex < shuffled.length) {
+    const vocabWord = shuffled[wordIndex]
     const word = vocabWord.word
-    const order = index + 1
 
-    // Always ask for German translation
-    questionsToInsert.push({
-      quizSessionId: session.id,
-      wordId: word.id,
-      questionType: 'translation',
-      questionText: `What is the German translation of "${word.translation}"?`,
-      correctAnswer: word.germanWord,
-      questionOrder: order * 3 - 2 // 1, 4, 7, ...
-    })
+    // Always ask for German translation first
+    if (questionIndex < questionCount) {
+      questionsToInsert.push({
+        quizSessionId: session.id,
+        wordId: word.id,
+        questionType: 'translation',
+        questionText: `What is the German translation of "${word.translation}"?`,
+        correctAnswer: word.germanWord,
+        questionOrder: questionIndex + 1
+      })
+      questionIndex++
+    }
 
-    // If noun, ask for plural
-    if (word.wordType.toLowerCase() === 'noun' && word.plural) {
+    // If noun, ask for plural (if we haven't reached the limit)
+    if (questionIndex < questionCount && word.wordType.toLowerCase() === 'noun' && word.plural) {
       questionsToInsert.push({
         quizSessionId: session.id,
         wordId: word.id,
         questionType: 'plural',
         questionText: `What is the plural form of "${word.artikel} ${word.germanWord}"?`,
         correctAnswer: word.plural,
-        questionOrder: order * 3 - 1 // 2, 5, 8, ...
+        questionOrder: questionIndex + 1
       })
+      questionIndex++
     }
 
-    // If verb, ask for German translation (meaning)
-    if (word.wordType.toLowerCase() === 'verb') {
+    // If verb, ask for German translation (meaning) (if we haven't reached the limit)
+    if (questionIndex < questionCount && word.wordType.toLowerCase() === 'verb') {
       questionsToInsert.push({
         quizSessionId: session.id,
         wordId: word.id,
         questionType: 'conjugation',
         questionText: `What is the German translation of "${word.translation}"?`,
         correctAnswer: word.germanWord,
-        questionOrder: order * 3 // 3, 6, 9, ...
+        questionOrder: questionIndex + 1
       })
+      questionIndex++
     }
-  })
 
-  // Sort by questionOrder and renumber sequentially
-  questionsToInsert.sort((a, b) => a.questionOrder - b.questionOrder)
-  questionsToInsert.forEach((q, idx) => {
-    q.questionOrder = idx + 1
-  })
+    // Move to next word
+    wordIndex++
+  }
 
   // Insert questions
   if (questionsToInsert.length > 0) {
@@ -233,4 +238,27 @@ export async function completeQuizSession({ sessionId }: { sessionId: string }) 
   }
 
   return getQuizSession({ sessionId })
+}
+
+export async function deleteQuizSession({ sessionId, userId }: { sessionId: string; userId: string }) {
+  // First verify the session belongs to the user
+  const session = await db.query.quizSessions.findFirst({
+    where: (fields, operations) => {
+      return operations.eq(fields.id, sessionId)
+    }
+  })
+
+  if (!session) {
+    throw new Error('Quiz session not found')
+  }
+
+  if (session.userId !== userId) {
+    throw new Error('Unauthorized to delete this quiz session')
+  }
+
+  // Delete all questions first (due to foreign key constraint)
+  await db.delete(quizQuestions).where(eq(quizQuestions.quizSessionId, sessionId))
+
+  // Delete the session
+  await db.delete(quizSessions).where(eq(quizSessions.id, sessionId))
 }

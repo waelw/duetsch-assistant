@@ -168,13 +168,17 @@ export default async function Page() {
             <CardDescription>Pick up where you left off</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button className="w-full justify-start" data-testid="button-practice-quiz">
-              <Brain className="h-4 w-4 mr-2" />
-              Practice Quiz
+            <Button asChild className="w-full justify-start" data-testid="button-practice-quiz">
+              <Link href="/quiz">
+                <Brain className="h-4 w-4 mr-2" />
+                Practice Quiz
+              </Link>
             </Button>
-            <Button variant="outline" className="w-full justify-start" data-testid="button-add-words">
-              <Search className="h-4 w-4 mr-2" />
-              Add New Words
+            <Button asChild variant="outline" className="w-full justify-start" data-testid="button-add-words">
+              <Link href="/translate">
+                <Search className="h-4 w-4 mr-2" />
+                Add New Words
+              </Link>
             </Button>
           </CardContent>
         </Card>

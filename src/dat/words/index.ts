@@ -53,3 +53,164 @@ export async function findWord({ word }: { word: string }) {
     }
   })
 }
+
+export async function createWordIfNotExists({
+  germanWord,
+  translation,
+  wordType,
+  artikel,
+  plural,
+  conjugations,
+  examples
+}: {
+  germanWord: string
+  translation: string
+  wordType: string
+  artikel?: string
+  plural?: string
+  conjugations?: string
+  examples?: string
+}) {
+  const existing = await findWord({ word: germanWord })
+  if (existing) {
+    return existing
+  }
+
+  const [newWord] = await db
+    .insert(wordsTable)
+    .values({
+      germanWord,
+      translation,
+      wordType,
+      artikel: artikel || null,
+      plural: plural || null,
+      conjugations: conjugations || null,
+      examples: examples || null
+    })
+    .returning()
+
+  return newWord
+}
+
+// Common German words for seeding
+const COMMON_GERMAN_WORDS = [
+  // Nouns
+  { germanWord: 'Haus', translation: 'house', wordType: 'noun', artikel: 'das', plural: 'Häuser' },
+  { germanWord: 'Hund', translation: 'dog', wordType: 'noun', artikel: 'der', plural: 'Hunde' },
+  { germanWord: 'Katze', translation: 'cat', wordType: 'noun', artikel: 'die', plural: 'Katzen' },
+  { germanWord: 'Buch', translation: 'book', wordType: 'noun', artikel: 'das', plural: 'Bücher' },
+  { germanWord: 'Tisch', translation: 'table', wordType: 'noun', artikel: 'der', plural: 'Tische' },
+  { germanWord: 'Stuhl', translation: 'chair', wordType: 'noun', artikel: 'der', plural: 'Stühle' },
+  { germanWord: 'Fenster', translation: 'window', wordType: 'noun', artikel: 'das', plural: 'Fenster' },
+  { germanWord: 'Tür', translation: 'door', wordType: 'noun', artikel: 'die', plural: 'Türen' },
+  { germanWord: 'Auto', translation: 'car', wordType: 'noun', artikel: 'das', plural: 'Autos' },
+  { germanWord: 'Straße', translation: 'street', wordType: 'noun', artikel: 'die', plural: 'Straßen' },
+  { germanWord: 'Baum', translation: 'tree', wordType: 'noun', artikel: 'der', plural: 'Bäume' },
+  { germanWord: 'Blume', translation: 'flower', wordType: 'noun', artikel: 'die', plural: 'Blumen' },
+  { germanWord: 'Wasser', translation: 'water', wordType: 'noun', artikel: 'das', plural: 'Wasser' },
+  { germanWord: 'Brot', translation: 'bread', wordType: 'noun', artikel: 'das', plural: 'Brote' },
+  { germanWord: 'Milch', translation: 'milk', wordType: 'noun', artikel: 'die', plural: 'Milch' },
+  { germanWord: 'Kaffee', translation: 'coffee', wordType: 'noun', artikel: 'der', plural: 'Kaffees' },
+  { germanWord: 'Tee', translation: 'tea', wordType: 'noun', artikel: 'der', plural: 'Tees' },
+  { germanWord: 'Apfel', translation: 'apple', wordType: 'noun', artikel: 'der', plural: 'Äpfel' },
+  { germanWord: 'Banane', translation: 'banana', wordType: 'noun', artikel: 'die', plural: 'Bananen' },
+  { germanWord: 'Mann', translation: 'man', wordType: 'noun', artikel: 'der', plural: 'Männer' },
+  { germanWord: 'Frau', translation: 'woman', wordType: 'noun', artikel: 'die', plural: 'Frauen' },
+  { germanWord: 'Kind', translation: 'child', wordType: 'noun', artikel: 'das', plural: 'Kinder' },
+  { germanWord: 'Freund', translation: 'friend', wordType: 'noun', artikel: 'der', plural: 'Freunde' },
+  { germanWord: 'Mutter', translation: 'mother', wordType: 'noun', artikel: 'die', plural: 'Mütter' },
+  { germanWord: 'Vater', translation: 'father', wordType: 'noun', artikel: 'der', plural: 'Väter' },
+  { germanWord: 'Bruder', translation: 'brother', wordType: 'noun', artikel: 'der', plural: 'Brüder' },
+  { germanWord: 'Schwester', translation: 'sister', wordType: 'noun', artikel: 'die', plural: 'Schwestern' },
+  { germanWord: 'Schule', translation: 'school', wordType: 'noun', artikel: 'die', plural: 'Schulen' },
+  { germanWord: 'Lehrer', translation: 'teacher', wordType: 'noun', artikel: 'der', plural: 'Lehrer' },
+  { germanWord: 'Student', translation: 'student', wordType: 'noun', artikel: 'der', plural: 'Studenten' },
+  { germanWord: 'Stadt', translation: 'city', wordType: 'noun', artikel: 'die', plural: 'Städte' },
+  { germanWord: 'Land', translation: 'country', wordType: 'noun', artikel: 'das', plural: 'Länder' },
+  { germanWord: 'Sprache', translation: 'language', wordType: 'noun', artikel: 'die', plural: 'Sprachen' },
+  { germanWord: 'Wort', translation: 'word', wordType: 'noun', artikel: 'das', plural: 'Wörter' },
+  { germanWord: 'Zeit', translation: 'time', wordType: 'noun', artikel: 'die', plural: 'Zeiten' },
+  { germanWord: 'Tag', translation: 'day', wordType: 'noun', artikel: 'der', plural: 'Tage' },
+  { germanWord: 'Nacht', translation: 'night', wordType: 'noun', artikel: 'die', plural: 'Nächte' },
+  { germanWord: 'Woche', translation: 'week', wordType: 'noun', artikel: 'die', plural: 'Wochen' },
+  { germanWord: 'Monat', translation: 'month', wordType: 'noun', artikel: 'der', plural: 'Monate' },
+  { germanWord: 'Jahr', translation: 'year', wordType: 'noun', artikel: 'das', plural: 'Jahre' },
+  { germanWord: 'Stunde', translation: 'hour', wordType: 'noun', artikel: 'die', plural: 'Stunden' },
+  { germanWord: 'Minute', translation: 'minute', wordType: 'noun', artikel: 'die', plural: 'Minuten' },
+  { germanWord: 'Hand', translation: 'hand', wordType: 'noun', artikel: 'die', plural: 'Hände' },
+  { germanWord: 'Fuß', translation: 'foot', wordType: 'noun', artikel: 'der', plural: 'Füße' },
+  { germanWord: 'Auge', translation: 'eye', wordType: 'noun', artikel: 'das', plural: 'Augen' },
+  { germanWord: 'Ohr', translation: 'ear', wordType: 'noun', artikel: 'das', plural: 'Ohren' },
+  { germanWord: 'Nase', translation: 'nose', wordType: 'noun', artikel: 'die', plural: 'Nasen' },
+  { germanWord: 'Mund', translation: 'mouth', wordType: 'noun', artikel: 'der', plural: 'Münder' },
+  { germanWord: 'Kopf', translation: 'head', wordType: 'noun', artikel: 'der', plural: 'Köpfe' },
+  { germanWord: 'Herz', translation: 'heart', wordType: 'noun', artikel: 'das', plural: 'Herzen' },
+  // Verbs
+  { germanWord: 'sein', translation: 'to be', wordType: 'verb', conjugations: 'ist war ist gewesen' },
+  { germanWord: 'haben', translation: 'to have', wordType: 'verb', conjugations: 'hat hatte hat gehabt' },
+  { germanWord: 'gehen', translation: 'to go', wordType: 'verb', conjugations: 'geht ging ist gegangen' },
+  { germanWord: 'kommen', translation: 'to come', wordType: 'verb', conjugations: 'kommt kam ist gekommen' },
+  { germanWord: 'machen', translation: 'to make', wordType: 'verb', conjugations: 'macht machte hat gemacht' },
+  { germanWord: 'sehen', translation: 'to see', wordType: 'verb', conjugations: 'sieht sah hat gesehen' },
+  { germanWord: 'wissen', translation: 'to know', wordType: 'verb', conjugations: 'weiß wusste hat gewusst' },
+  { germanWord: 'sagen', translation: 'to say', wordType: 'verb', conjugations: 'sagt sagte hat gesagt' },
+  { germanWord: 'geben', translation: 'to give', wordType: 'verb', conjugations: 'gibt gab hat gegeben' },
+  { germanWord: 'nehmen', translation: 'to take', wordType: 'verb', conjugations: 'nimmt nahm hat genommen' },
+  { germanWord: 'finden', translation: 'to find', wordType: 'verb', conjugations: 'findet fand hat gefunden' },
+  { germanWord: 'denken', translation: 'to think', wordType: 'verb', conjugations: 'denkt dachte hat gedacht' },
+  { germanWord: 'sprechen', translation: 'to speak', wordType: 'verb', conjugations: 'spricht sprach hat gesprochen' },
+  { germanWord: 'verstehen', translation: 'to understand', wordType: 'verb', conjugations: 'versteht verstand hat verstanden' },
+  { germanWord: 'lernen', translation: 'to learn', wordType: 'verb', conjugations: 'lernt lernte hat gelernt' },
+  { germanWord: 'lesen', translation: 'to read', wordType: 'verb', conjugations: 'liest las hat gelesen' },
+  { germanWord: 'schreiben', translation: 'to write', wordType: 'verb', conjugations: 'schreibt schrieb hat geschrieben' },
+  { germanWord: 'hören', translation: 'to hear', wordType: 'verb', conjugations: 'hört hörte hat gehört' },
+  { germanWord: 'essen', translation: 'to eat', wordType: 'verb', conjugations: 'isst aß hat gegessen' },
+  { germanWord: 'trinken', translation: 'to drink', wordType: 'verb', conjugations: 'trinkt trank hat getrunken' },
+  { germanWord: 'schlafen', translation: 'to sleep', wordType: 'verb', conjugations: 'schläft schlief hat geschlafen' },
+  { germanWord: 'arbeiten', translation: 'to work', wordType: 'verb', conjugations: 'arbeitet arbeitete hat gearbeitet' },
+  { germanWord: 'spielen', translation: 'to play', wordType: 'verb', conjugations: 'spielt spielte hat gespielt' },
+  { germanWord: 'kaufen', translation: 'to buy', wordType: 'verb', conjugations: 'kauft kaufte hat gekauft' },
+  { germanWord: 'verkaufen', translation: 'to sell', wordType: 'verb', conjugations: 'verkauft verkaufte hat verkauft' },
+  { germanWord: 'lieben', translation: 'to love', wordType: 'verb', conjugations: 'liebt liebte hat geliebt' },
+  { germanWord: 'mögen', translation: 'to like', wordType: 'verb', conjugations: 'mag mochte hat gemocht' },
+  { germanWord: 'wollen', translation: 'to want', wordType: 'verb', conjugations: 'will wollte hat gewollt' },
+  { germanWord: 'müssen', translation: 'to must', wordType: 'verb', conjugations: 'muss musste hat gemusst' },
+  { germanWord: 'können', translation: 'to can', wordType: 'verb', conjugations: 'kann konnte hat gekonnt' },
+  { germanWord: 'sollen', translation: 'to should', wordType: 'verb', conjugations: 'soll sollte hat gesollt' },
+  { germanWord: 'dürfen', translation: 'to be allowed', wordType: 'verb', conjugations: 'darf durfte hat gedurft' },
+  // Adjectives
+  { germanWord: 'gut', translation: 'good', wordType: 'adjective' },
+  { germanWord: 'schlecht', translation: 'bad', wordType: 'adjective' },
+  { germanWord: 'groß', translation: 'big', wordType: 'adjective' },
+  { germanWord: 'klein', translation: 'small', wordType: 'adjective' },
+  { germanWord: 'neu', translation: 'new', wordType: 'adjective' },
+  { germanWord: 'alt', translation: 'old', wordType: 'adjective' },
+  { germanWord: 'jung', translation: 'young', wordType: 'adjective' },
+  { germanWord: 'schön', translation: 'beautiful', wordType: 'adjective' },
+  { germanWord: 'hässlich', translation: 'ugly', wordType: 'adjective' },
+  { germanWord: 'schnell', translation: 'fast', wordType: 'adjective' },
+  { germanWord: 'langsam', translation: 'slow', wordType: 'adjective' },
+  { germanWord: 'warm', translation: 'warm', wordType: 'adjective' },
+  { germanWord: 'kalt', translation: 'cold', wordType: 'adjective' },
+  { germanWord: 'heiß', translation: 'hot', wordType: 'adjective' },
+  { germanWord: 'leicht', translation: 'light', wordType: 'adjective' },
+  { germanWord: 'schwer', translation: 'heavy', wordType: 'adjective' },
+  { germanWord: 'teuer', translation: 'expensive', wordType: 'adjective' },
+  { germanWord: 'billig', translation: 'cheap', wordType: 'adjective' },
+  { germanWord: 'richtig', translation: 'correct', wordType: 'adjective' },
+  { germanWord: 'falsch', translation: 'wrong', wordType: 'adjective' },
+  { germanWord: 'froh', translation: 'happy', wordType: 'adjective' },
+  { germanWord: 'traurig', translation: 'sad', wordType: 'adjective' },
+  { germanWord: 'müde', translation: 'tired', wordType: 'adjective' },
+  { germanWord: 'gesund', translation: 'healthy', wordType: 'adjective' },
+  { germanWord: 'krank', translation: 'sick', wordType: 'adjective' }
+]
+
+export async function seedCommonWords() {
+  const createdWords = []
+  for (const word of COMMON_GERMAN_WORDS) {
+    const created = await createWordIfNotExists(word)
+    createdWords.push(created)
+  }
+  return createdWords
+}
