@@ -53,7 +53,7 @@ export default function QuizInterface({ session }: QuizInterfaceProps) {
         userAnswer: userAnswer.trim()
       })
 
-      if (result.success) {
+      if (result.success && 'isCorrect' in result) {
         setAnswerResults((prev) => ({
           ...prev,
           [currentQuestion.id]: {
@@ -115,7 +115,9 @@ export default function QuizInterface({ session }: QuizInterfaceProps) {
             <div className="space-y-4">
               <div
                 className={`p-4 rounded-lg border-2 ${
-                  isCorrect === true ? 'border-green-500 bg-green-50 dark:bg-green-950' : 'border-red-500 bg-red-50 dark:bg-red-950'
+                  isCorrect === true
+                    ? 'border-green-500 bg-green-50 dark:bg-green-950'
+                    : 'border-red-500 bg-red-50 dark:bg-red-950'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -125,9 +127,7 @@ export default function QuizInterface({ session }: QuizInterfaceProps) {
                     <XCircle className="h-5 w-5 text-red-500 mt-0.5" />
                   )}
                   <div className="flex-1 space-y-2">
-                    <p className="font-medium">
-                      {isCorrect === true ? 'Correct!' : 'Incorrect'}
-                    </p>
+                    <p className="font-medium">{isCorrect === true ? 'Correct!' : 'Incorrect'}</p>
                     <p className="text-sm">
                       Your answer: <span className="font-medium">{displayedUserAnswer}</span>
                     </p>
@@ -146,8 +146,10 @@ export default function QuizInterface({ session }: QuizInterfaceProps) {
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     {isLastQuestion ? 'Completing...' : 'Loading...'}
                   </>
+                ) : isLastQuestion ? (
+                  'Finish Quiz'
                 ) : (
-                  isLastQuestion ? 'Finish Quiz' : 'Next Question'
+                  'Next Question'
                 )}
               </Button>
             </div>
@@ -186,5 +188,3 @@ export default function QuizInterface({ session }: QuizInterfaceProps) {
     </div>
   )
 }
-
-
