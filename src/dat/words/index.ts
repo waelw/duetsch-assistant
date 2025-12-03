@@ -1,117 +1,55 @@
 import db from '@/drizzle/db'
-import { chatsTable, wordsOnChat, wordsTable } from '@/drizzle/schema'
-import { generateStructuredPrompt } from '../ai-model'
+import { wordsTable } from '@/drizzle/schema'
+import { openai } from '@ai-sdk/openai'
+import { generateObject } from 'ai'
+import { z } from 'zod'
 
-export async function createWord(data: {
-  word: string
-  plural: string
-  article: string
-  gender: string
-  translation: string
-  sentenceExample: string
-}) {
-  return await db.insert(wordsTable).values(data).returning()
-}
+const schema = z.object({
+  germanWord: z.string(),
+  translation: z.string(),
+  wordType: z.string(),
+  artikel: z.string(),
+  plural: z.string().optional(),
+  conjugations: z.array(z.string()).optional(),
+  examples: z.array(z.string()).optional()
+})
 
-export async function analyzeWord(word: string) {
-  const systemPrompt = `
-    You're a German linguistics expert. Your job is to analyze a single German word and respond with structured JSON. 
-    
-    Rules:
-    1. If the word is a valid **noun**, return a JSON object:
-    {
-      "word": "<word>",
-      "plural": "<plural form>",
-      "article": "<article: der|die|das>",
-      "gender": "<gender: masculine|feminine|neuter>",
-      "arabicTranslation": "<arabic word>"
-      "sentenceExample:":"<german sentence on the word make it realistic>"
-    }
-    
-    2. If the word is not a noun (e.g., verb or adjective), reply with:
-    { "error": "NOT_NOUN" }
-    
-    3. If the word is not valid, suggest a correction like this:
-    {
-      "error": "INVALID_WORD",
-      "suggestion": "<closest possible noun>"
-    }
-    
-    ONLY respond with valid JSON. No explanations, no markdown.
-      `.trim()
-  const wordAnalyzed = await generateStructuredPrompt<
-    | {
-        success: true
-        word: string
-        plural: string
-        article: string
-        gender: string
-        arabicTranslation: string
-        sentenceExample: string
-      }
-    | { success: false; error: 'NOT_NOUN' | 'INVALID_WORD'; suggestion?: string }
-  >(systemPrompt, word)
+const SYSTEM_PROMPT = `
+You are a German language assistant.
+I will give you a German word, and you must return a JSON object with the following fields:
+- germanWord: the word itself
+- translation: its English translation
+- wordType: noun, verb, adjective, etc.
+- artikel: der/die/das if it's a noun, otherwise empty string
+- plural: if it's a noun, the plural form
+- conjugations: if it's a verb, give me basic conjugations with er/sie/es in present and perfect and prätiritum in the wat present-perfect-prätiritum and write only the verb without any extras with spaces between them
+- examples: array of 2 strings. Each string must be the German sentence followed by its English translation in parentheses.
+- if the user gave you a plural word, you must take the singular form and that becomes the germanWord and return the plural form in the plural field.
 
-  return wordAnalyzed
-}
-
-import { WordAnalysisResult } from './types'
-import { eq } from 'drizzle-orm'
-
-export async function checkOrCreateWord(text: string): Promise<WordAnalysisResult> {
-  let word = await db.query.wordsTable.findFirst({
-    where: ({ word }, { ilike }) => ilike(word, `%${text}%`)
+Example of examples array:
+["Der Hund spielt im Garten. (The dog plays in the garden.)", "Ich habe einen Hund. (I have a dog.)"]
+`
+export async function translateWordUsingAi({ word }: { word: string }) {
+  const { object } = await generateObject({
+    model: openai('gpt-4o-mini'), // or another model you want
+    schema,
+    system: SYSTEM_PROMPT,
+    prompt: `${word}`
   })
 
-  const wordAnalyzed = await analyzeWord(text)
+  await db.insert(wordsTable).values({
+    ...object,
+    examples: object.examples?.join(', '),
+    conjugations: object.conjugations?.join(', ')
+  })
 
-  if (!word) {
-    if (!wordAnalyzed || typeof wordAnalyzed !== 'object') {
-      return { success: false, error: 'INVALID_WORD' }
-    }
-    if (!wordAnalyzed.success) {
-      if (wordAnalyzed.error === 'NOT_NOUN') {
-        return { success: false, error: 'NOT_NOUN' }
-      }
-      if (wordAnalyzed.error === 'INVALID_WORD') {
-        return { success: false, error: 'INVALID_WORD', suggestion: wordAnalyzed.suggestion }
-      }
-      // fallback
-      return { success: false, error: 'INVALID_WORD' }
-    }
-    // Create word in db
-    const wordCreated = await createWord({
-      ...wordAnalyzed,
-      translation: wordAnalyzed.arabicTranslation
-    })
-    if (wordAnalyzed.success) {
-      word = { ...wordCreated[0] }
-    }
-  }
-
-  if (word) {
-    // Map DB word to WordAnalysisSuccess
-    return {
-      success: true,
-      word: word.word,
-      plural: word.plural,
-      article: word.article,
-      gender: word.gender,
-      arabicTranslation: word.translation,
-      sentenceExample: word.sentenceExample
-    }
-  }
-  // fallback
-  return { success: false, error: 'INVALID_WORD' }
+  return object
 }
 
-export async function getAllUserWord(userId: string) {
-  const result = await db
-    .select()
-    .from(wordsTable)
-    .fullJoin(wordsOnChat, eq(wordsOnChat.wordId, wordsTable.id))
-    .fullJoin(chatsTable, eq(chatsTable.id, wordsOnChat.chat_id))
-    .where(({ chats }) => eq(chats.userId, userId))
-
-  return result.map((item) => item.words)
+export async function findWord({ word }: { word: string }) {
+  return db.query.wordsTable.findFirst({
+    where: (fields, operations) => {
+      return operations.eq(fields.germanWord, word)
+    }
+  })
 }

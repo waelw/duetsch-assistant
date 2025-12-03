@@ -1,0 +1,1 @@
+ALTER TABLE "vocabulary_user" ADD CONSTRAINT "vocabulary_user_user_id_word_id_unique" UNIQUE("user_id","word_id");

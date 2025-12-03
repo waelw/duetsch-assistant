@@ -1,6 +1,16 @@
-import { ClerkProvider } from '@clerk/nextjs'
+'use client'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { PropsWithChildren } from 'react'
+import { getQueryClient } from './get-query-client'
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 
 export default function Providers({ children }: PropsWithChildren) {
-  return <ClerkProvider>{children}</ClerkProvider>
+  const queryClient = getQueryClient()
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+      <ReactQueryDevtools />
+    </QueryClientProvider>
+  )
 }
