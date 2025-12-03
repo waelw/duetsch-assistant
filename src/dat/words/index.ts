@@ -159,18 +159,38 @@ const COMMON_GERMAN_WORDS = [
   { germanWord: 'finden', translation: 'to find', wordType: 'verb', conjugations: 'findet fand hat gefunden' },
   { germanWord: 'denken', translation: 'to think', wordType: 'verb', conjugations: 'denkt dachte hat gedacht' },
   { germanWord: 'sprechen', translation: 'to speak', wordType: 'verb', conjugations: 'spricht sprach hat gesprochen' },
-  { germanWord: 'verstehen', translation: 'to understand', wordType: 'verb', conjugations: 'versteht verstand hat verstanden' },
+  {
+    germanWord: 'verstehen',
+    translation: 'to understand',
+    wordType: 'verb',
+    conjugations: 'versteht verstand hat verstanden'
+  },
   { germanWord: 'lernen', translation: 'to learn', wordType: 'verb', conjugations: 'lernt lernte hat gelernt' },
   { germanWord: 'lesen', translation: 'to read', wordType: 'verb', conjugations: 'liest las hat gelesen' },
-  { germanWord: 'schreiben', translation: 'to write', wordType: 'verb', conjugations: 'schreibt schrieb hat geschrieben' },
+  {
+    germanWord: 'schreiben',
+    translation: 'to write',
+    wordType: 'verb',
+    conjugations: 'schreibt schrieb hat geschrieben'
+  },
   { germanWord: 'hören', translation: 'to hear', wordType: 'verb', conjugations: 'hört hörte hat gehört' },
   { germanWord: 'essen', translation: 'to eat', wordType: 'verb', conjugations: 'isst aß hat gegessen' },
   { germanWord: 'trinken', translation: 'to drink', wordType: 'verb', conjugations: 'trinkt trank hat getrunken' },
   { germanWord: 'schlafen', translation: 'to sleep', wordType: 'verb', conjugations: 'schläft schlief hat geschlafen' },
-  { germanWord: 'arbeiten', translation: 'to work', wordType: 'verb', conjugations: 'arbeitet arbeitete hat gearbeitet' },
+  {
+    germanWord: 'arbeiten',
+    translation: 'to work',
+    wordType: 'verb',
+    conjugations: 'arbeitet arbeitete hat gearbeitet'
+  },
   { germanWord: 'spielen', translation: 'to play', wordType: 'verb', conjugations: 'spielt spielte hat gespielt' },
   { germanWord: 'kaufen', translation: 'to buy', wordType: 'verb', conjugations: 'kauft kaufte hat gekauft' },
-  { germanWord: 'verkaufen', translation: 'to sell', wordType: 'verb', conjugations: 'verkauft verkaufte hat verkauft' },
+  {
+    germanWord: 'verkaufen',
+    translation: 'to sell',
+    wordType: 'verb',
+    conjugations: 'verkauft verkaufte hat verkauft'
+  },
   { germanWord: 'lieben', translation: 'to love', wordType: 'verb', conjugations: 'liebt liebte hat geliebt' },
   { germanWord: 'mögen', translation: 'to like', wordType: 'verb', conjugations: 'mag mochte hat gemocht' },
   { germanWord: 'wollen', translation: 'to want', wordType: 'verb', conjugations: 'will wollte hat gewollt' },
@@ -213,4 +233,51 @@ export async function seedCommonWords() {
     createdWords.push(created)
   }
   return createdWords
+}
+
+const exampleSentencesSchema = z.object({
+  sentences: z.array(
+    z.object({
+      level: z.enum(['A1', 'A2', 'B1']),
+      german: z.string(),
+      english: z.string()
+    })
+  )
+})
+
+export async function generateExampleSentences({
+  germanWord,
+  translation,
+  wordType
+}: {
+  germanWord: string
+  translation: string
+  wordType: string
+}) {
+  const { object } = await generateObject({
+    model: openai('gpt-4o-mini'),
+    schema: exampleSentencesSchema,
+    system: `You are a German language teaching assistant. Generate 1-3 example sentences for the given German word at different CEFR levels (A1, A2, B1).
+
+Rules:
+- A1 level: Very simple sentences with basic vocabulary, present tense, simple structures
+- A2 level: Slightly more complex sentences, may include past tense or simple subordinate clauses
+- B1 level: More complex sentences with varied structures, idiomatic expressions, or more advanced grammar
+
+For each sentence:
+- Write a natural German sentence that uses the word in context
+- Provide the English translation
+- Make sure the word is clearly used in the sentence
+- Vary the sentence structures and contexts
+
+Return 1-3 sentences total, prioritizing different levels.`,
+    prompt: `Generate example sentences for:
+German word: ${germanWord}
+English translation: ${translation}
+Word type: ${wordType}
+
+Generate 1-3 sentences at A1, A2, or B1 levels.`
+  })
+
+  return object.sentences
 }

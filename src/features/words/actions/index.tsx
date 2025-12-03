@@ -1,6 +1,6 @@
 'use server'
 
-import { findWord, translateWordUsingAi } from '@/dat/words'
+import { findWord, translateWordUsingAi, generateExampleSentences } from '@/dat/words'
 
 export async function translateWord(word: string) {
   const dbRes = await findWord({ word })
@@ -28,5 +28,26 @@ export async function translateWord(word: string) {
     plural: res.plural || undefined,
     conjugations: res.conjugations || undefined,
     examples: res.examples || undefined
+  }
+}
+
+export async function getExampleSentences({
+  germanWord,
+  translation,
+  wordType
+}: {
+  germanWord: string
+  translation: string
+  wordType: string
+}) {
+  try {
+    const sentences = await generateExampleSentences({ germanWord, translation, wordType })
+    return { success: true, sentences }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to generate example sentences',
+      sentences: []
+    }
   }
 }

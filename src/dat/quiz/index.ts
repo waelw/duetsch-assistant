@@ -84,6 +84,7 @@ export async function createQuizSession({
     .returning()
 
   // Generate questions until we reach questionCount
+  // Each word should only be used once
   const questionsToInsert: Array<{
     quizSessionId: string
     wordId: string
@@ -95,52 +96,46 @@ export async function createQuizSession({
 
   let questionIndex = 0
   let wordIndex = 0
+  const usedWordIds = new Set<string>()
 
   // Generate questions until we reach the desired count
+  // Each word is used only once
   while (questionIndex < questionCount && wordIndex < shuffled.length) {
     const vocabWord = shuffled[wordIndex]
     const word = vocabWord.word
 
-    // Always ask for German translation first
-    if (questionIndex < questionCount) {
-      questionsToInsert.push({
-        quizSessionId: session.id,
-        wordId: word.id,
-        questionType: 'translation',
-        questionText: `What is the German translation of "${word.translation}"?`,
-        correctAnswer: word.germanWord,
-        questionOrder: questionIndex + 1
-      })
-      questionIndex++
+    // Skip if this word has already been used
+    if (usedWordIds.has(word.id)) {
+      wordIndex++
+      continue
     }
 
-    // If noun, ask for plural (if we haven't reached the limit)
-    if (questionIndex < questionCount && word.wordType.toLowerCase() === 'noun' && word.plural) {
-      questionsToInsert.push({
-        quizSessionId: session.id,
-        wordId: word.id,
-        questionType: 'plural',
-        questionText: `What is the plural form of "${word.artikel} ${word.germanWord}"?`,
-        correctAnswer: word.plural,
-        questionOrder: questionIndex + 1
-      })
-      questionIndex++
+    // Determine which question type to ask for this word
+    // Priority: plural for nouns, then translation for all
+    let questionType = 'translation'
+    let questionText = `What is the German translation of "${word.translation}"?`
+    let correctAnswer = word.germanWord
+
+    // For nouns with plural, ask about plural form
+    if (word.wordType.toLowerCase() === 'noun' && word.plural) {
+      questionType = 'plural'
+      questionText = `What is the plural form of "${word.artikel} ${word.germanWord}"?`
+      correctAnswer = word.plural
     }
 
-    // If verb, ask for German translation (meaning) (if we haven't reached the limit)
-    if (questionIndex < questionCount && word.wordType.toLowerCase() === 'verb') {
-      questionsToInsert.push({
-        quizSessionId: session.id,
-        wordId: word.id,
-        questionType: 'conjugation',
-        questionText: `What is the German translation of "${word.translation}"?`,
-        correctAnswer: word.germanWord,
-        questionOrder: questionIndex + 1
-      })
-      questionIndex++
-    }
+    // Generate one question per word
+    questionsToInsert.push({
+      quizSessionId: session.id,
+      wordId: word.id,
+      questionType,
+      questionText,
+      correctAnswer,
+      questionOrder: questionIndex + 1
+    })
 
-    // Move to next word
+    // Mark this word as used
+    usedWordIds.add(word.id)
+    questionIndex++
     wordIndex++
   }
 
